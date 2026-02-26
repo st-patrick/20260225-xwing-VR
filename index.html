@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-Wing Space Shooter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #000; font-family: 'Courier New', monospace; }
+  canvas { display: block; }
+
+  /* HUD Overlay */
+  #hud {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; color: #0f0; z-index: 10;
+  }
+
+  /* Crosshair */
+  #crosshair {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 40px; height: 40px;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(0,255,0,0.6);
+  }
+  #crosshair::before {
+    width: 2px; height: 100%; left: 50%; transform: translateX(-50%);
+  }
+  #crosshair::after {
+    width: 100%; height: 2px; top: 50%; transform: translateY(-50%);
+  }
+  .crosshair-circle {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px; height: 24px;
+    border: 1px solid rgba(0,255,0,0.4);
+    border-radius: 50%;
+  }
+
+  /* Speed indicator */
+  #speed-display {
+    position: absolute; bottom: 60px; left: 40px;
+    font-size: 14px; text-shadow: 0 0 6px #0f0;
+  }
+  #speed-bar-container {
+    width: 120px; height: 8px; border: 1px solid rgba(0,255,0,0.4);
+    margin-top: 4px;
+  }
+  #speed-bar {
+    height: 100%; width: 50%; background: #0f0;
+    transition: width 0.1s;
+  }
+
+  /* Health bar */
+  #health-display {
+    position: absolute; bottom: 60px; right: 40px;
+    font-size: 14px; text-shadow: 0 0 6px #0f0; text-align: right;
+  }
+  #health-bar-container {
+    width: 120px; height: 8px; border: 1px solid rgba(0,255,0,0.4);
+    margin-top: 4px;
+  }
+  #health-bar {
+    height: 100%; width: 100%; background: #0f0;
+    transition: width 0.2s, background 0.2s;
+  }
+
+  /* Radar */
+  #radar {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+  }
+  #radar canvas {
+    display: block;
+  }
+
+  /* Kill counter */
+  #kills-display {
+    position: absolute; top: 20px; right: 40px;
+    font-size: 16px; text-shadow: 0 0 6px #0f0;
+  }
+
+  /* Camera mode */
+  #camera-mode {
+    position: absolute; top: 20px; left: 40px;
+    font-size: 12px; opacity: 0.6;
+  }
+
+  /* Hit flash */
+  #hit-flash {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,0,0,0.3); opacity: 0;
+    transition: opacity 0.1s;
+    pointer-events: none; z-index: 5;
+  }
+
+  /* Speed lines */
+  #speed-lines {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 4; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(200,200,255,0.05) 100%);
+  }
+
+  /* Game Over */
+  #game-over {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; display: none;
+  }
+  #game-over h1 {
+    font-size: 48px; color: #f00;
+    text-shadow: 0 0 20px #f00;
+    margin-bottom: 20px;
+  }
+  #game-over p {
+    font-size: 18px; color: #0f0;
+    text-shadow: 0 0 6px #0f0;
+  }
+  #game-over .final-score {
+    font-size: 24px; margin: 10px 0;
+  }
+
+  /* Throttle label */
+  #throttle-label { font-size: 20px; font-weight: bold; }
+
+  /* Wave banner */
+  #wave-banner {
+    position: absolute; top: 25%; left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px; color: #ff0;
+    text-shadow: 0 0 20px rgba(255,255,0,0.6);
+    opacity: 0; transition: opacity 0.5s;
+    white-space: nowrap;
+  }
+
+  /* Wave progress */
+  #wave-progress {
+    position: absolute; top: 48px; right: 40px;
+    font-size: 13px; color: rgba(0,255,0,0.7);
+    text-shadow: 0 0 4px #0f0;
+  }
+
+  /* Target indicators */
+  .target-indicator {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+  .target-bracket {
+    width: 28px; height: 28px;
+    border: 1px solid rgba(0,255,0,0.4);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .target-arrow {
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 10px solid rgba(255,80,80,0.6);
+  }
+  .target-dist {
+    position: absolute;
+    font-size: 10px;
+    color: rgba(0,255,0,0.5);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* Controls overlay */
+  #controls {
+    position: absolute; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 140px;
+    font-size: 11px; color: rgba(0,255,0,0.5);
+    text-align: center; line-height: 1.6;
+    transition: opacity 1s;
+  }
+  #controls span { color: rgba(0,255,0,0.8); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="hit-flash"></div>
+<div id="speed-lines"></div>
+
+<div id="hud">
+  <div id="crosshair"><div class="crosshair-circle"></div></div>
+
+  <div id="speed-display">
+    <div id="throttle-label">THROTTLE</div>
+    <div>SPEED <span id="speed-value">0</span></div>
+    <div id="speed-bar-container"><div id="speed-bar"></div></div>
+  </div>
+
+  <div id="health-display">
+    <div>HULL INTEGRITY</div>
+    <div id="health-bar-container"><div id="health-bar"></div></div>
+  </div>
+
+  <div id="radar"><canvas id="radar-canvas" width="120" height="120"></canvas></div>
+
+  <div id="kills-display">KILLS: <span id="kills-value">0</span></div>
+  <div id="wave-progress">WAVE 1: 0/3</div>
+  <div id="camera-mode">CAM: CHASE</div>
+  <div id="wave-banner"></div>
+
+  <div id="controls">
+    <span>W/S</span> Pitch &nbsp; <span>A/D</span> Yaw &nbsp; <span>Q/E</span> Roll<br>
+    <span>SHIFT</span> Throttle Up &nbsp; <span>CTRL</span> Throttle Down<br>
+    <span>SPACE</span> Fire &nbsp; <span>C</span> Camera &nbsp; <span>R</span> Restart
+  </div>
+
+  <div id="game-over">
+    <h1>DESTROYED</h1>
+    <p class="final-score">KILLS: <span id="final-kills">0</span></p>
+    <p>PRESS R TO RESTART</p>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

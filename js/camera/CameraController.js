@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { justPressed } from '../input.js';
+import { justPressed } from '../input.js?v=9';
 
 const CHASE_DISTANCE = 20;
 const CHASE_HEIGHT = 6;
@@ -41,27 +41,25 @@ export class CameraController {
 
   _updateCockpit(ship) {
     const worldOffset = COCKPIT_OFFSET.clone()
-      .applyQuaternion(ship.mesh.quaternion)
-      .add(ship.mesh.position);
+      .applyQuaternion(ship.quaternion)
+      .add(ship.position);
     this.camera.position.copy(worldOffset);
-    this.camera.quaternion.copy(ship.mesh.quaternion);
+    this.camera.quaternion.copy(ship.quaternion);
   }
 
   _updateChase(dt, ship) {
     // Ideal position: offset in ship's local space (behind + above)
     this._idealPos.copy(this._chaseOffset)
-      .applyQuaternion(ship.mesh.quaternion)
-      .add(ship.mesh.position);
+      .applyQuaternion(ship.quaternion)
+      .add(ship.position);
 
     // Ideal orientation: look from ideal pos toward a point ahead of the ship
-    // Build a quaternion that matches the ship's orientation (including roll)
-    // but from the chase position
     this._forward.copy(this._lookOffset)
-      .applyQuaternion(ship.mesh.quaternion)
-      .add(ship.mesh.position);
+      .applyQuaternion(ship.quaternion)
+      .add(ship.position);
 
     // Use ship's up vector so roll is preserved
-    this._up.set(0, 1, 0).applyQuaternion(ship.mesh.quaternion);
+    this._up.set(0, 1, 0).applyQuaternion(ship.quaternion);
     this._mat4.lookAt(this._idealPos, this._forward, this._up);
     this._idealQuat.setFromRotationMatrix(this._mat4);
 
@@ -73,14 +71,14 @@ export class CameraController {
 
   snapTo(ship) {
     this._idealPos.copy(this._chaseOffset)
-      .applyQuaternion(ship.mesh.quaternion)
-      .add(ship.mesh.position);
+      .applyQuaternion(ship.quaternion)
+      .add(ship.position);
     this.camera.position.copy(this._idealPos);
 
     this._forward.copy(this._lookOffset)
-      .applyQuaternion(ship.mesh.quaternion)
-      .add(ship.mesh.position);
-    this._up.set(0, 1, 0).applyQuaternion(ship.mesh.quaternion);
+      .applyQuaternion(ship.quaternion)
+      .add(ship.position);
+    this._up.set(0, 1, 0).applyQuaternion(ship.quaternion);
     this._mat4.lookAt(this._idealPos, this._forward, this._up);
     this.camera.quaternion.setFromRotationMatrix(this._mat4);
   }

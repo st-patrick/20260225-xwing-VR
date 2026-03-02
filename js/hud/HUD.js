@@ -1,12 +1,5 @@
 import * as THREE from 'three';
 
-const _screenPos = new THREE.Vector3();
-const _aimWorld = new THREE.Vector3();
-const _relPos = new THREE.Vector3();
-const _forward = new THREE.Vector3();
-const _right = new THREE.Vector3();
-const _up = new THREE.Vector3();
-
 export class HUD {
   constructor() {
     this.speedValue = document.getElementById('speed-value');
@@ -31,10 +24,8 @@ export class HUD {
     this.radarCanvas = document.getElementById('radar-canvas');
     this.radarCtx = this.radarCanvas.getContext('2d');
     this.radarRange = 600;
-
-    // Screen shake state
-    this._shakeIntensity = 0;
-    this._shakeDecay = 8;
+    this.coordsDisplay = document.getElementById('coords-display');
+    this.versionDisplay = document.getElementById('version-display');
 
     // Target indicator pool (DOM elements)
     this._indicators = [];
@@ -58,115 +49,98 @@ export class HUD {
     }
   }
 
-  update(player, enemies, totalKills, wave, waveKills, waveTotal, camera) {
+  /**
+   * @param {object} data
+   * @param {number} data.speed
+   * @param {number} data.maxSpeed
+   * @param {number} data.health
+   * @param {number} data.maxHealth
+   * @param {number} data.totalKills
+   * @param {number} data.wave
+   * @param {number} data.waveKills
+   * @param {number} data.waveTotal
+   * @param {{x: number, y: number}} data.crosshairScreen
+   * @param {Array<{screenX: number, screenY: number, dist: number, onScreen: boolean, edgeX: number, edgeY: number, edgeAngle: number}>} data.targets
+   * @param {Array<{dx: number, dz: number, dist: number}>} data.radarBlips
+   */
+  update(data) {
     // Speed
-    const speed = Math.round(player.currentSpeed);
-    this.speedValue.textContent = speed;
-    this.speedBar.style.width = `${(player.currentSpeed / 160) * 100}%`;
+    this.speedValue.textContent = Math.round(data.speed);
+    this.speedBar.style.width = `${(data.speed / data.maxSpeed) * 100}%`;
 
     // Health
-    const healthPct = (player.health / player.maxHealth) * 100;
+    const healthPct = (data.health / data.maxHealth) * 100;
     this.healthBar.style.width = `${healthPct}%`;
     if (healthPct > 50) this.healthBar.style.background = '#0f0';
     else if (healthPct > 25) this.healthBar.style.background = '#ff0';
     else this.healthBar.style.background = '#f00';
 
     // Kills
-    this.killsValue.textContent = totalKills;
+    this.killsValue.textContent = data.totalKills;
 
     // Wave progress
     if (this.waveProgress) {
-      this.waveProgress.textContent = `WAVE ${wave + 1}: ${waveKills}/${waveTotal}`;
+      this.waveProgress.textContent = `WAVE ${data.wave + 1}: ${data.waveKills}/${data.waveTotal}`;
     }
 
     // Speed lines
-    const speedNorm = player.currentSpeed / 160;
+    const speedNorm = data.speed / data.maxSpeed;
     this.speedLines.style.opacity = speedNorm > 0.7 ? (speedNorm - 0.7) * 3 : 0;
 
-    // Crosshair: project a point far along ship's forward onto screen
-    _aimWorld.set(0, 0, -1)
-      .applyQuaternion(player.mesh.quaternion)
-      .multiplyScalar(500)
-      .add(player.getPosition())
-      .project(camera);
+    // Crosshair
+    this.crosshair.style.left = `${data.crosshairScreen.x}px`;
+    this.crosshair.style.top = `${data.crosshairScreen.y}px`;
 
-    const cx = (1 + _aimWorld.x) * 0.5 * window.innerWidth;
-    const cy = (1 - _aimWorld.y) * 0.5 * window.innerHeight;
-    this.crosshair.style.left = `${cx}px`;
-    this.crosshair.style.top = `${cy}px`;
+    // Version
+    if (this.versionDisplay && data.version) {
+      this.versionDisplay.textContent = data.version;
+    }
 
     // Radar
-    this._drawRadar(player, enemies);
+    this._drawRadar(data.radarBlips);
+
+    // Coordinates
+    if (this.coordsDisplay && data.playerPos) {
+      const p = data.playerPos;
+      this.coordsDisplay.textContent =
+        `X:${Math.round(p.x)}  Y:${Math.round(p.y)}  Z:${Math.round(p.z)}`;
+    }
 
     // Target indicators
-    this._updateTargetIndicators(player, enemies, camera);
+    this._updateTargetIndicators(data.targets);
   }
 
-  _updateTargetIndicators(player, enemies, camera) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const cx = w / 2;
-    const cy = h / 2;
-
+  _updateTargetIndicators(targets) {
     let idx = 0;
-    for (const enemy of enemies) {
-      if (!enemy.alive || idx >= this._indicators.length) {
-        continue;
-      }
+    for (const t of targets) {
+      if (idx >= this._indicators.length) break;
 
       const indicator = this._indicators[idx];
       const distLabel = this._distLabels[idx];
+      const distText = Math.round(t.dist) + 'm';
 
-      // Project enemy to screen
-      _screenPos.copy(enemy.getPosition()).project(camera);
-
-      const dist = player.getPosition().distanceTo(enemy.getPosition());
-      const distText = Math.round(dist) + 'm';
-
-      // Check if on screen (NDC -1 to 1, z > 0 means in front)
-      if (_screenPos.z > 0 && _screenPos.z < 1 &&
-          Math.abs(_screenPos.x) < 0.9 && Math.abs(_screenPos.y) < 0.9) {
-        // On screen — show bracket around target
-        const sx = (1 + _screenPos.x) * cx;
-        const sy = (1 - _screenPos.y) * cy;
-
+      if (t.onScreen) {
         indicator.style.display = 'block';
-        indicator.style.left = `${sx}px`;
-        indicator.style.top = `${sy}px`;
-        indicator.style.borderColor = dist < 200 ? 'rgba(255,80,80,0.8)' : 'rgba(0,255,0,0.4)';
+        indicator.style.left = `${t.screenX}px`;
+        indicator.style.top = `${t.screenY}px`;
+        indicator.style.borderColor = t.dist < 200 ? 'rgba(255,80,80,0.8)' : 'rgba(0,255,0,0.4)';
         indicator.className = 'target-indicator target-bracket';
 
         distLabel.style.display = 'block';
-        distLabel.style.left = `${sx + 18}px`;
-        distLabel.style.top = `${sy - 8}px`;
+        distLabel.style.left = `${t.screenX + 18}px`;
+        distLabel.style.top = `${t.screenY - 8}px`;
         distLabel.textContent = distText;
       } else {
-        // Off screen — show edge arrow
-        // Get direction to enemy in screen space
-        _relPos.subVectors(enemy.getPosition(), player.getPosition());
-        _forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
-        _right.set(1, 0, 0).applyQuaternion(camera.quaternion);
-        _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-
-        const dx = _relPos.dot(_right);
-        const dy = _relPos.dot(_up);
-        const angle = Math.atan2(-dy, dx);
-
-        // Place on edge of screen
-        const margin = 40;
-        const edgeX = cx + Math.cos(angle) * (cx - margin);
-        const edgeY = cy - Math.sin(angle) * (cy - margin);
-
         indicator.style.display = 'block';
-        indicator.style.left = `${edgeX}px`;
-        indicator.style.top = `${edgeY}px`;
+        indicator.style.left = `${t.edgeX}px`;
+        indicator.style.top = `${t.edgeY}px`;
         indicator.style.borderColor = 'rgba(255,80,80,0.6)';
         indicator.className = 'target-indicator target-arrow';
-        indicator.style.transform = `translate(-50%, -50%) rotate(${-angle + Math.PI / 4}rad)`;
+        indicator.style.transform = `translate(-50%, -50%) rotate(${-t.edgeAngle + Math.PI / 4}rad)`;
 
         distLabel.style.display = 'block';
-        distLabel.style.left = `${edgeX + 14}px`;
-        distLabel.style.top = `${edgeY + 6}px`;
+        distLabel.style.left = `${t.edgeX + 14}px`;
+        distLabel.style.top = `${t.edgeY + 6}px`;
         distLabel.textContent = distText;
       }
 
@@ -180,7 +154,7 @@ export class HUD {
     }
   }
 
-  _drawRadar(player, enemies) {
+  _drawRadar(blips) {
     const ctx = this.radarCtx;
     const w = this.radarCanvas.width;
     const h = this.radarCanvas.height;
@@ -218,20 +192,10 @@ export class HUD {
     ctx.arc(cx, cy, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    _forward.set(0, 0, -1).applyQuaternion(player.mesh.quaternion);
-    _right.set(1, 0, 0).applyQuaternion(player.mesh.quaternion);
-
-    for (const enemy of enemies) {
-      if (!enemy.alive) continue;
-      _relPos.subVectors(enemy.getPosition(), player.getPosition());
-      const dist = _relPos.length();
-      if (dist > this.radarRange) continue;
-
-      const dx = _relPos.dot(_right);
-      const dz = -_relPos.dot(_forward);
-      const scale = r / this.radarRange;
-      const bx = cx + dx * scale;
-      const by = cy + dz * scale;
+    const scale = r / this.radarRange;
+    for (const blip of blips) {
+      const bx = cx + blip.dx * scale;
+      const by = cy + blip.dz * scale;
 
       ctx.fillStyle = '#f44';
       ctx.beginPath();
@@ -252,19 +216,6 @@ export class HUD {
   triggerHitFlash() {
     this.hitFlash.style.opacity = '1';
     setTimeout(() => { this.hitFlash.style.opacity = '0'; }, 100);
-  }
-
-  triggerScreenShake(camera, intensity = 1.5) {
-    this._shakeIntensity = intensity;
-    this._shakeCamera = camera;
-  }
-
-  updateShake(dt) {
-    if (this._shakeIntensity > 0.01 && this._shakeCamera) {
-      this._shakeCamera.position.x += (Math.random() - 0.5) * this._shakeIntensity;
-      this._shakeCamera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
-      this._shakeIntensity *= Math.exp(-this._shakeDecay * dt);
-    }
   }
 
   showGameOver(kills) {

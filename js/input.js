@@ -4,7 +4,7 @@ const prevKeys = {};
 // Keys we care about — only preventDefault on these to avoid breaking browser shortcuts
 const GAME_KEYS = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE',
-  'KeyC','KeyR','Space',
+  'KeyC','KeyR','KeyX','Space',
   'ShiftLeft','ShiftRight','ControlLeft','ControlRight',
 ]);
 

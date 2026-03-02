@@ -1,26 +1,8 @@
 import * as THREE from 'three';
+import { MAX_BOLTS } from './LaserManager.js?v=9';
 
-const MAX_BOLTS = 200;
-const BOLT_SPEED = 400;
-const BOLT_LIFETIME = 3;
-
-// Bolt data structure (plain object for speed)
-function createBoltData() {
-  return {
-    active: false,
-    position: new THREE.Vector3(),
-    velocity: new THREE.Vector3(),
-    age: 0,
-    owner: null, // 'player' or 'enemy'
-    boundingRadius: 1.5,
-  };
-}
-
-export class LaserPool {
+export class LaserRenderer {
   constructor(scene) {
-    this.scene = scene;
-
-    // Bolt geometry - elongated box
     const geom = new THREE.BoxGeometry(0.2, 0.2, 2.5);
 
     // Player bolts (red)
@@ -47,51 +29,19 @@ export class LaserPool {
     this.enemyMesh.frustumCulled = false;
     scene.add(this.enemyMesh);
 
-    // Bolt data arrays
-    this.bolts = [];
-    for (let i = 0; i < MAX_BOLTS * 2; i++) {
-      this.bolts.push(createBoltData());
-    }
-
-    // Reusable matrix
     this._mat4 = new THREE.Matrix4();
     this._dummyQuat = new THREE.Quaternion();
     this._scale = new THREE.Vector3(1, 1, 1);
     this._zeroScale = new THREE.Vector3(0, 0, 0);
   }
 
-  fire(position, direction, owner) {
-    // Find inactive bolt
-    for (const bolt of this.bolts) {
-      if (!bolt.active) {
-        bolt.active = true;
-        bolt.position.copy(position);
-        bolt.velocity.copy(direction).normalize().multiplyScalar(BOLT_SPEED);
-        bolt.age = 0;
-        bolt.owner = owner;
-        return bolt;
-      }
-    }
-    return null; // Pool exhausted
-  }
-
-  update(dt) {
+  sync(bolts) {
     let playerIdx = 0;
     let enemyIdx = 0;
 
-    for (const bolt of this.bolts) {
+    for (const bolt of bolts) {
       if (!bolt.active) continue;
 
-      bolt.age += dt;
-      if (bolt.age >= BOLT_LIFETIME) {
-        bolt.active = false;
-        continue;
-      }
-
-      // Move
-      bolt.position.addScaledVector(bolt.velocity, dt);
-
-      // Build transform matrix
       this._dummyQuat.setFromUnitVectors(
         new THREE.Vector3(0, 0, 1),
         bolt.velocity.clone().normalize()
@@ -111,7 +61,7 @@ export class LaserPool {
       }
     }
 
-    // Hide unused instances by scaling to zero
+    // Hide unused instances
     const zeroMat = this._mat4.compose(
       new THREE.Vector3(0, -9999, 0),
       this._dummyQuat,
@@ -128,19 +78,5 @@ export class LaserPool {
     this.enemyMesh.instanceMatrix.needsUpdate = true;
     this.playerMesh.count = MAX_BOLTS;
     this.enemyMesh.count = MAX_BOLTS;
-  }
-
-  getActiveBolts() {
-    return this.bolts.filter(b => b.active);
-  }
-
-  deactivate(bolt) {
-    bolt.active = false;
-  }
-
-  reset() {
-    for (const bolt of this.bolts) {
-      bolt.active = false;
-    }
   }
 }

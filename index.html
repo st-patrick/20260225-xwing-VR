@@ -75,6 +75,17 @@
     display: block;
   }
 
+  /* Coordinates */
+  #coords-display {
+    position: absolute; bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    margin-top: 4px;
+    font-size: 11px; color: rgba(0,255,0,0.6);
+    text-shadow: 0 0 4px #0f0;
+    text-align: center; white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
   /* Kill counter */
   #kills-display {
     position: absolute; top: 20px; right: 40px;
@@ -85,6 +96,13 @@
   #camera-mode {
     position: absolute; top: 20px; left: 40px;
     font-size: 12px; opacity: 0.6;
+  }
+  #version-display {
+    position: absolute; top: 50px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 32px; color: #ff0;
+    text-shadow: 0 0 20px #ff0;
+    z-index: 100;
   }
 
   /* Hit flash */
@@ -206,16 +224,18 @@
   </div>
 
   <div id="radar"><canvas id="radar-canvas" width="120" height="120"></canvas></div>
+  <div id="coords-display"></div>
 
   <div id="kills-display">KILLS: <span id="kills-value">0</span></div>
   <div id="wave-progress">WAVE 1: 0/3</div>
   <div id="camera-mode">CAM: CHASE</div>
+  <div id="version-display"></div>
   <div id="wave-banner"></div>
 
   <div id="controls">
     <span>W/S</span> Pitch &nbsp; <span>A/D</span> Yaw &nbsp; <span>Q/E</span> Roll<br>
     <span>SHIFT</span> Throttle Up &nbsp; <span>CTRL</span> Throttle Down<br>
-    <span>SPACE</span> Fire &nbsp; <span>C</span> Camera &nbsp; <span>R</span> Restart
+    <span>SPACE</span> Fire &nbsp; <span>X</span> Brake &nbsp; <span>C</span> Camera &nbsp; <span>R</span> Restart
   </div>
 
   <div id="game-over">
@@ -225,6 +245,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

@@ -9,6 +9,10 @@ export class Ship {
     this.boundingRadius = boundingRadius;
     this.alive = true;
 
+    // Authoritative state (decoupled from mesh)
+    this.position = new THREE.Vector3();
+    this.quaternion = new THREE.Quaternion();
+
     // Velocity in world space
     this.velocity = new THREE.Vector3();
 
@@ -18,12 +22,19 @@ export class Ship {
 
   getForward() {
     this._forward.set(0, 0, -1);
-    this._forward.applyQuaternion(this.mesh.quaternion);
+    this._forward.applyQuaternion(this.quaternion);
     return this._forward;
   }
 
   getPosition() {
-    return this.mesh.position;
+    return this.position;
+  }
+
+  syncMesh() {
+    if (this.mesh) {
+      this.mesh.position.copy(this.position);
+      this.mesh.quaternion.copy(this.quaternion);
+    }
   }
 
   takeDamage(amount) {
@@ -39,7 +50,8 @@ export class Ship {
     this.health = this.maxHealth;
     this.alive = true;
     this.velocity.set(0, 0, 0);
-    this.mesh.position.set(0, 0, 0);
-    this.mesh.quaternion.identity();
+    this.position.set(0, 0, 0);
+    this.quaternion.identity();
+    this.syncMesh();
   }
 }

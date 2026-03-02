@@ -91,7 +91,7 @@ export class AIController {
 
   _steerToward(target, dt) {
     _toTarget.subVectors(target, this.ship.getPosition()).normalize();
-    _forward.set(0, 0, -1).applyQuaternion(this.ship.mesh.quaternion);
+    _forward.set(0, 0, -1).applyQuaternion(this.ship.quaternion);
     _cross.crossVectors(_forward, _toTarget);
     const sinAngle = _cross.length();
 
@@ -99,8 +99,8 @@ export class AIController {
       _axis.copy(_cross).normalize();
       const angle = Math.min(this.turnSpeed * dt, Math.asin(Math.min(sinAngle, 1)));
       _quat.setFromAxisAngle(_axis, angle);
-      this.ship.mesh.quaternion.premultiply(_quat);
-      this.ship.mesh.quaternion.normalize();
+      this.ship.quaternion.premultiply(_quat);
+      this.ship.quaternion.normalize();
     }
   }
 }

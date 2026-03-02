@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { initInput, endFrame, justPressed } from './input.js?v=9';
-import { GameState } from './GameState.js?v=9';
-import { DesktopRenderer } from './DesktopRenderer.js?v=9';
+import { initInput, endFrame, justPressed } from './input.js?v=11';
+import { GameState } from './GameState.js?v=11';
+import { DesktopRenderer } from './DesktopRenderer.js?v=11';
 
 initInput();
 

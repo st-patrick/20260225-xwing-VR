@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PlayerShip } from './entities/PlayerShip.js?v=9';
-import { EnemyShip } from './entities/EnemyShip.js?v=9';
-import { LaserManager } from './weapons/LaserManager.js?v=9';
-import { CollisionSystem } from './physics/CollisionSystem.js?v=9';
-import { AIController } from './ai/AIController.js?v=9';
+import { PlayerShip } from './entities/PlayerShip.js?v=11';
+import { EnemyShip } from './entities/EnemyShip.js?v=11';
+import { LaserManager } from './weapons/LaserManager.js?v=11';
+import { CollisionSystem } from './physics/CollisionSystem.js?v=11';
+import { AIController } from './ai/AIController.js?v=11';
 
 const LASER_DAMAGE = 10;
 

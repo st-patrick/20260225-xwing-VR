@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { justPressed } from '../input.js?v=9';
+import { justPressed } from '../input.js?v=11';
 
 const CHASE_DISTANCE = 20;
 const CHASE_HEIGHT = 6;

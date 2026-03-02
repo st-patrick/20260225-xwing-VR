@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { Ship } from './Ship.js?v=9';
-import { createXWingGeometry, XWING_CANNON_OFFSETS } from '../utils/ShipGeometry.js?v=9';
-import { isDown } from '../input.js?v=9';
+import { Ship } from './Ship.js?v=11';
+import { createXWingGeometry, XWING_CANNON_OFFSETS } from '../utils/ShipGeometry.js?v=11';
+import { isDown } from '../input.js?v=11';
 
 const PITCH_RATE = 2.0;   // rad/s
 const YAW_RATE = 1.5;

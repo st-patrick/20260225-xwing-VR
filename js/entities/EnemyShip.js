@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Ship } from './Ship.js?v=9';
-import { createTIEFighterGeometry, TIE_CANNON_OFFSETS } from '../utils/ShipGeometry.js?v=9';
+import { Ship } from './Ship.js?v=11';
+import { createTIEFighterGeometry, TIE_CANNON_OFFSETS } from '../utils/ShipGeometry.js?v=11';
 
 export class EnemyShip extends Ship {
   constructor() {

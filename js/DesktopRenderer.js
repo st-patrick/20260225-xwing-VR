@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
-import { LaserRenderer } from './weapons/LaserRenderer.js?v=9';
-import { ExplosionPool } from './fx/ExplosionPool.js?v=9';
-import { Starfield } from './fx/Starfield.js?v=9';
-import { CameraController } from './camera/CameraController.js?v=9';
-import { HUD } from './hud/HUD.js?v=9';
+import { LaserRenderer } from './weapons/LaserRenderer.js?v=11';
+import { ExplosionPool } from './fx/ExplosionPool.js?v=11';
+import { Starfield } from './fx/Starfield.js?v=11';
+import { CameraController } from './camera/CameraController.js?v=11';
+import { HUD } from './hud/HUD.js?v=11';
+import { MusicSystem } from './audio/MusicSystem.js?v=11';
 
-const VERSION = 'v9';
+const VERSION = 'v11';
 const MAX_SPEED = 160;
 
 const _screenPos = new THREE.Vector3();
@@ -55,6 +56,8 @@ export class DesktopRenderer {
     this.starfield = new Starfield(this.scene);
     this.cameraCtrl = new CameraController(this.camera);
     this.hud = new HUD();
+    this.music = new MusicSystem();
+    this.music.init().catch(e => console.warn('Music init failed:', e));
 
     this.cameraCtrl.snapTo(gameState.player);
 
@@ -245,6 +248,7 @@ export class DesktopRenderer {
     this.laserRenderer.sync(gs.lasers.bolts);
     this.explosions.update(dt);
     this.starfield.update(gs.player.getPosition());
+    this.music.update(dt, this._computeMusicData(gs));
 
     if (this.isPresenting) {
       // VR: chase cam via camera rig (headset adds look-around on top)
@@ -423,6 +427,25 @@ export class DesktopRenderer {
           break;
       }
     }
+  }
+
+  _computeMusicData(gs) {
+    const player = gs.player;
+    let nearestDist = Infinity;
+    let enemyCount = 0;
+    for (const enemy of gs.enemies) {
+      if (!enemy.alive) continue;
+      enemyCount++;
+      const d = player.getPosition().distanceTo(enemy.getPosition());
+      if (d < nearestDist) nearestDist = d;
+    }
+    return {
+      playerAlive: player.alive,
+      health: player.health,
+      maxHealth: player.maxHealth,
+      enemyCount,
+      nearestEnemyDist: nearestDist,
+    };
   }
 
   _vrHapticPulse(intensity, duration) {

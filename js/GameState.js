@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PlayerShip } from './entities/PlayerShip.js?v=11';
-import { EnemyShip } from './entities/EnemyShip.js?v=11';
-import { LaserManager } from './weapons/LaserManager.js?v=11';
-import { CollisionSystem } from './physics/CollisionSystem.js?v=11';
-import { AIController } from './ai/AIController.js?v=11';
+import { PlayerShip } from './entities/PlayerShip.js?v=12';
+import { EnemyShip } from './entities/EnemyShip.js?v=12';
+import { LaserManager } from './weapons/LaserManager.js?v=12';
+import { CollisionSystem } from './physics/CollisionSystem.js?v=12';
+import { AIController } from './ai/AIController.js?v=12';
 
 const LASER_DAMAGE = 10;
 
@@ -126,6 +126,7 @@ export class GameState {
     if (this.kills >= this.waveTotal) {
       const nextWave = this.wave + 1;
       if (!this._waveTimer) {
+        this.events.push({ type: 'wave_clear', wave: this.wave });
         this._waveTimer = setTimeout(() => {
           this._spawnWave(nextWave);
           this._waveTimer = null;
@@ -167,7 +168,7 @@ export class GameState {
     this.kills = 0;
     this.waveTotal = wave.enemies.length;
 
-    this.events.push({ type: 'wave_start', name: wave.name });
+    this.events.push({ type: 'wave_start', name: wave.name, wave: index });
 
     for (const def of wave.enemies) {
       const enemy = new EnemyShip();

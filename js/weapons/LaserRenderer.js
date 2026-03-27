@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAX_BOLTS } from './LaserManager.js?v=11';
+import { MAX_BOLTS } from './LaserManager.js?v=12';
 
 export class LaserRenderer {
   constructor(scene) {

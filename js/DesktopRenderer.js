@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
-import { LaserRenderer } from './weapons/LaserRenderer.js?v=11';
-import { ExplosionPool } from './fx/ExplosionPool.js?v=11';
-import { Starfield } from './fx/Starfield.js?v=11';
-import { CameraController } from './camera/CameraController.js?v=11';
-import { HUD } from './hud/HUD.js?v=11';
-import { MusicSystem } from './audio/MusicSystem.js?v=11';
+import { LaserRenderer } from './weapons/LaserRenderer.js?v=12';
+import { ExplosionPool } from './fx/ExplosionPool.js?v=12';
+import { Starfield } from './fx/Starfield.js?v=12';
+import { CameraController } from './camera/CameraController.js?v=12';
+import { HUD } from './hud/HUD.js?v=12';
+import { MusicSystem } from './audio/MusicSystem.js?v=12';
+import { RadioChatter } from './narrative/RadioChatter.js?v=12';
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const MAX_SPEED = 160;
 
 const _screenPos = new THREE.Vector3();
@@ -58,6 +59,16 @@ export class DesktopRenderer {
     this.hud = new HUD();
     this.music = new MusicSystem();
     this.music.init().catch(e => console.warn('Music init failed:', e));
+    this.radio = new RadioChatter();
+
+    // Radio chatter DOM element (desktop only, hidden in VR)
+    this._radioEl = document.createElement('div');
+    this._radioEl.id = 'radio-chatter';
+    this._radioEl.style.cssText =
+      'position:absolute;top:80px;left:40px;font:14px monospace;' +
+      'color:#64ff64;text-shadow:0 0 8px #0f0;opacity:0;' +
+      'pointer-events:none;z-index:10;max-width:400px;';
+    document.getElementById('hud').appendChild(this._radioEl);
 
     this.cameraCtrl.snapTo(gameState.player);
 
@@ -249,6 +260,7 @@ export class DesktopRenderer {
     this.explosions.update(dt);
     this.starfield.update(gs.player.getPosition());
     this.music.update(dt, this._computeMusicData(gs));
+    this.radio.update(dt, { enemyCount: gs.enemies.filter(e => e.alive).length });
 
     if (this.isPresenting) {
       // VR: chase cam via camera rig (headset adds look-around on top)
@@ -263,6 +275,7 @@ export class DesktopRenderer {
       this.cameraCtrl.update(dt, gs.player);
       this._updateShake(dt);
       this.hud.update(this._computeHUDData());
+      this._updateRadioDOM();
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -383,6 +396,7 @@ export class DesktopRenderer {
         case 'enemy_killed':
           this.explosions.spawn(evt.position);
           evt.enemy.mesh.visible = false;
+          this.radio.onEvent('enemy_killed', evt);
           break;
         case 'player_hit':
           if (this.isPresenting) {
@@ -392,6 +406,7 @@ export class DesktopRenderer {
             this.hud.triggerHitFlash();
             this._shakeIntensity = 1.5;
           }
+          this.radio.onEvent('player_hit', evt);
           break;
         case 'player_killed':
           this.explosions.spawn(evt.position);
@@ -404,6 +419,7 @@ export class DesktopRenderer {
           } else {
             this.hud.showGameOver(evt.kills);
           }
+          this.radio.onEvent('game_over', evt);
           break;
         case 'wave_start':
           if (this.isPresenting) {
@@ -412,6 +428,10 @@ export class DesktopRenderer {
           } else {
             this.hud.showWaveBanner(evt.name);
           }
+          this.radio.onEvent('wave_start', evt);
+          break;
+        case 'wave_clear':
+          this.radio.onEvent('wave_clear', evt);
           break;
         case 'restart':
           this.gameState.player.mesh.visible = true;
@@ -424,6 +444,7 @@ export class DesktopRenderer {
             this.hud.hideGameOver();
           }
           this.cameraCtrl.snapTo(this.gameState.player);
+          this.radio.onEvent('restart', evt);
           break;
       }
     }
@@ -446,6 +467,16 @@ export class DesktopRenderer {
       enemyCount,
       nearestEnemyDist: nearestDist,
     };
+  }
+
+  _updateRadioDOM() {
+    const msg = this.radio.getCurrentMessage();
+    if (msg) {
+      this._radioEl.textContent = `${msg.speaker}: "${msg.text}"`;
+      this._radioEl.style.opacity = String(msg.alpha);
+    } else {
+      this._radioEl.style.opacity = '0';
+    }
   }
 
   _vrHapticPulse(intensity, duration) {
@@ -620,6 +651,19 @@ export class DesktopRenderer {
       ctx.fillText(this._vrWaveBanner || '', W / 2, 70);
       // Use a fixed dt approximation (VR runs at ~72Hz)
       this._vrWaveBannerTimer -= 0.014;
+    }
+
+    // --- Radio chatter ---
+    const radioMsg = this.radio.getCurrentMessage();
+    if (radioMsg) {
+      ctx.font = '12px monospace';
+      ctx.fillStyle = `rgba(100, 255, 100, ${radioMsg.alpha})`;
+      ctx.textAlign = 'center';
+      const fullText = `${radioMsg.speaker}: "${radioMsg.text}"`;
+      const maxChars = 50;
+      const display = fullText.length > maxChars
+        ? fullText.substring(0, maxChars - 3) + '...' : fullText;
+      ctx.fillText(display, W / 2, 90);
     }
 
     // --- Game over ---
